@@ -120,10 +120,12 @@ module.exports = (socket, deps) => async ({ groupId, peerId, nickname }, callbac
     await socket.join(groupId);
     console.log(`📥 소켓(${socket.id}) → 방(${groupId}) 참가 완료`);
 
+    const listenAddress = { ip: "0.0.0.0", announcedAddress: process.env.MEDIASOUP_ANNOUNCED_IP };
     const transportOptions = {
-      listenIps: [{ ip: "0.0.0.0", announcedIp: process.env.MEDIASOUP_ANNOUNCED_IP }],
-      enableUdp: true,
-      enableTcp: true,
+      listenInfos: [
+        { protocol: "udp", ...listenAddress },
+        { protocol: "tcp", ...listenAddress }
+      ],
       preferUdp: true,
       initialAvailableOutgoingBitrate: 1000000,
       enableSctp: true

@@ -46,7 +46,9 @@ async function startPipeAndFFmpegRecording(room, producer, peerId, nickname, roo
   do { rtcpPort = await getFreePortInRange(); } while (rtcpPort === rtpPort);
 
   const transport = await room.recordRouter.createPlainTransport({
-    listenIp: { ip: SERVER_INTERNAL_IP }, rtcpMux: false, comedia: false
+    listenInfo: { protocol: "udp", ip: SERVER_INTERNAL_IP },
+    rtcpListenInfo: { protocol: "udp", ip: SERVER_INTERNAL_IP },
+    rtcpMux: false, comedia: false
   });
   await transport.connect({ ip: SERVER_INTERNAL_IP, port: rtpPort, rtcpPort });
   const consumer = await transport.consume({
