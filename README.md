@@ -43,7 +43,8 @@ flowchart LR
 - **실시간 자막과 자동 회의록**: 참가자별 음성을 인식해 자막으로 보여주고, 확정된 문장은 `이름: 내용` 형식으로 그룹 노트에 저장
 - **발표 자료 공유**: PPT·PDF를 LibreOffice와 pdftoppm으로 PNG로 변환하고, 슬라이드 넘김을 참가자 화면에 동기화
 - **슬라이드 판서**: Fabric.js로 펜·텍스트 추가와 삭제를 객체 ID 기준으로 동기화
-- **회의 진행**: 채팅과 이전 대화 표시, 참가자별 마이크·화면 공유 상태 표시
+- **회의 진행**: 채팅과 이전 대화 표시, 참가자별 마이크·화면 공유 상태 표시, 발표자의 참가자 음소거
+- **접근 제어**: JWT 쿠키로 로그인을 확인하고, 그룹 멤버만 회의 입장과 녹화 조회 허용
 - **녹화**: 브라우저에서 화면을 녹화해 서버에 올리고 방별 목록에서 재생
 - **회의 UI**: 그룹별 접속 인원이 보이는 입장 화면, 갤러리·발표 화면 전환, 집중 모드
 
@@ -58,7 +59,7 @@ flowchart LR
 
 - 공통: `DB_HOST`, `DB_USER`, `DB_PASS`, `DB_NAME`
 - `server1`: `ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET`, `SALT_ROUNDS`, `GEMINI_API_KEY`, `EMAIL_USER`, `EMAIL_PASS`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `KAKAO_RESTAPI_KEY`, `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET`
-- `ZoomServer`: `GOOGLE_APPLICATION_CREDENTIALS`, `MEDIASOUP_ANNOUNCED_IP`
+- `ZoomServer`: `ACCESS_TOKEN_SECRET`(`server1`과 같은 값), `GOOGLE_APPLICATION_CREDENTIALS`, `MEDIASOUP_ANNOUNCED_IP`
 - `STTserver`: `ACCESS_TOKEN_SECRET`, `GOOGLE_CREDENTIAL_PATH`, `GCS_BUCKET`, `CLOVA_INVOKE_URL`, `CLOVA_SECRET_KEY`
 
 ## 참고

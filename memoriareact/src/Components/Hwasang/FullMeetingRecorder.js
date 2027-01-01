@@ -118,6 +118,7 @@ function FullMeetingRecorder({ roomId }) {
       const response = await fetch("https://hwasang.memoriatest.kro.kr/api/upload-recording", {
         method: "POST",
         body: formData,
+        credentials: "include",
       });
       if (response.ok) {
         const result = await response.json();

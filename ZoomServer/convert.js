@@ -1,23 +1,29 @@
-const { exec } = require("child_process");
+const { execFile } = require("child_process");
 const path = require("path");
 const fs = require("fs");
 
 const isWindows = process.platform === "win32";
 
 const libreOfficePath = isWindows
-  ? `"C:\\Program Files\\LibreOffice\\program\\soffice.exe"`
+  ? "C:\\Program Files\\LibreOffice\\program\\soffice.exe"
   : "soffice"; // 리눅스에선 PATH에 있는 soffice 사용
 
 const pdftoppmPath = isWindows
-  ? `"C:\\Users\\bit\\Downloads\\Release-24.08.0-0\\poppler-24.08.0\\Library\\bin\\pdftoppm.exe"`
+  ? "C:\\Users\\bit\\Downloads\\Release-24.08.0-0\\poppler-24.08.0\\Library\\bin\\pdftoppm.exe"
   : "pdftoppm"; // 리눅스는 패키지 설치로 실행 가능
 
+const ALLOWED_EXTENSIONS = [".pdf", ".ppt", ".pptx", ".jpg", ".png"];
+
 async function convertPptOrPdfToPng(filePath, originalName) {
+  const ext = path.extname(originalName).toLowerCase();
+  if (!ALLOWED_EXTENSIONS.includes(ext)) {
+    throw new Error("지원하지 않는 파일 형식입니다.");
+  }
+
   const outputDir = path.join(__dirname, "output");
   if (!fs.existsSync(outputDir)) fs.mkdirSync(outputDir);
 
-  const ext = path.extname(originalName).toLowerCase();
-  const baseNameWithoutExt = path.basename(filePath, ext);
+  const baseNameWithoutExt = path.parse(filePath).name;
   let pdfPath;
 
   // 1. PDF 변환
@@ -25,8 +31,8 @@ async function convertPptOrPdfToPng(filePath, originalName) {
     pdfPath = filePath;
   } else {
     await new Promise((res, rej) => {
-      const cmd = `${libreOfficePath} --headless --convert-to pdf "${filePath}" --outdir "${outputDir}"`;
-      exec(cmd, (err, stdout, stderr) => {
+      const args = ["--headless", "--convert-to", "pdf", filePath, "--outdir", outputDir];
+      execFile(libreOfficePath, args, (err, stdout, stderr) => {
         if (err) {
           console.error("LibreOffice 변환 실패:", stderr);
           return rej(err);
@@ -43,8 +49,7 @@ async function convertPptOrPdfToPng(filePath, originalName) {
   // 2. PDF → PNG 변환
   const imagePrefix = path.join(outputDir, `${baseNameWithoutExt}-slide`);
   await new Promise((res, rej) => {
-    const cmd = `${pdftoppmPath} -png "${pdfPath}" "${imagePrefix}" -r 150`;
-    exec(cmd, (err, stdout, stderr) => {
+    execFile(pdftoppmPath, ["-png", "-r", "150", pdfPath, imagePrefix], (err, stdout, stderr) => {
       if (err) {
         console.error("pdftoppm 변환 실패:", stderr);
         return rej(err);

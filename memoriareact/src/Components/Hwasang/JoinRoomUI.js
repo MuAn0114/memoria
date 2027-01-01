@@ -333,7 +333,7 @@ export default function HomeScreen({
     }
     setLoadingGroups(true);
 
-    fetch(`${SERVER_URL}/api/user-groups?subject_id=${encodeURIComponent(localSubjectId)}`)
+    fetch(`${SERVER_URL}/api/user-groups`, { credentials: "include" })
       .then(res => {
         if (!res.ok) throw new Error('네트워크 오류');
         return res.json();
@@ -359,7 +359,7 @@ export default function HomeScreen({
       return;
     }
     try {
-      const res = await fetch(`${SERVER_URL}/api/room-participants?groupId=${encodeURIComponent(gid)}`);
+      const res = await fetch(`${SERVER_URL}/api/room-participants?groupId=${encodeURIComponent(gid)}`, { credentials: "include" });
       if (!res.ok) throw new Error("참가자 목록 서버 응답 오류");
       const data = await res.json();
       if (data.error) throw new Error(data.error);
@@ -386,7 +386,7 @@ export default function HomeScreen({
       setAlertOpen(true);
       return;
     }
-    handleJoinRoom(safeNickname, localSubjectId, setAlertMsg, setAlertOpen);
+    handleJoinRoom(safeNickname);
   };
 
   const menuItems = [

@@ -24,7 +24,7 @@ export default function RecordingList({ roomId }) {
       return;
     }
     setLoading(true);
-    fetch(`${API_HOST}/api/recordings?roomId=${encodeURIComponent(roomId)}`)
+    fetch(`${API_HOST}/api/recordings?roomId=${encodeURIComponent(roomId)}`, { credentials: "include" })
       .then((res) => res.json())
       .then((data) => setRecordings(data || []))
       .finally(() => setLoading(false));

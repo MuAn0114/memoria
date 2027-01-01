@@ -13,11 +13,13 @@ const slideClose = require("./slide-close");
 const changePresenter = require("./change-presenter");
 const removepath = require("./remove-path");
 const drawtext = require("./draw-text");
+const { socketGuard } = require("../utils/auth");
 
 module.exports = function(deps) {
   const { io } = deps;
   io.on("connection", (socket) => {
     console.log("Client connected:", socket.id);
+    socket.use(socketGuard(socket));
     socket.on("create-room", createRoom(socket, deps));
     socket.on("join-room", joinRoom(socket, deps));
     socket.on("connect-transport", connectTransport(socket, deps));

@@ -164,7 +164,7 @@ const fetchGroupName = async (groupId) => {
   if (!groupId) return "";
   try {
     console.log("요청할 groupId:", groupId); // 요청하는 값 확인
-    const res = await fetch(`${SERVER_URL}/api/group-name?groupId=${encodeURIComponent(groupId)}`);
+    const res = await fetch(`${SERVER_URL}/api/group-name?groupId=${encodeURIComponent(groupId)}`, { credentials: "include" });
     console.log("응답 상태:", res.status, res.statusText); // 응답 상태 확인
     
     if (!res.ok) {

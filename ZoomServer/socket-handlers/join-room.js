@@ -1,8 +1,10 @@
 // DB 유틸리티 함수 import
-const { checkGroupExists, getPermission } = require('../utils/db');
+const { checkGroupExists } = require('../utils/db');
+const { getMemberPermission } = require('../utils/auth');
 
-module.exports = (socket, deps) => async ({ groupId, peerId, nickname, subject_id }, callback) => {
+module.exports = (socket, deps) => async ({ groupId, peerId, nickname }, callback) => {
   const { rooms, mainWorker, recordWorker, SAMPLE_RATE, CHANNELS, AUDIO_PT } = deps;
+  const { subject_id } = socket.user;
 
   let callbackCalled = false;
   const safeCallback = (data) => {
@@ -19,6 +21,10 @@ module.exports = (socket, deps) => async ({ groupId, peerId, nickname, subject_i
     return safeCallback({ error: "groupId, peerId, and nickname are required" });
   }
 
+  if (peerId !== socket.id) {
+    return safeCallback({ error: "peerId must match the socket id" });
+  }
+
   try {
     // DB groupId 유효성 체크
     const groupExistsInDb = await checkGroupExists(groupId);
@@ -28,11 +34,11 @@ module.exports = (socket, deps) => async ({ groupId, peerId, nickname, subject_i
     }
 
     // permission 조회
-    let permission = null;
-    if (subject_id) {
-      permission = await getPermission(groupId, subject_id);
-    }
+    const permission = await getMemberPermission(groupId, subject_id);
     console.log(`[SERVER][join-room] subject_id: ${subject_id}, permission: ${permission}`);
+    if (permission === null) {
+      return safeCallback({ error: "그룹 멤버만 입장할 수 있습니다." });
+    }
 
     // 방 Get-or-Create
     let room = rooms.get(groupId);

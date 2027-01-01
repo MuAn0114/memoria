@@ -1,12 +1,7 @@
-module.exports = (socket, deps) => ({ roomId, peerId }) => {
-  // io 인스턴스가 deps에 있다고 가정 (deps.io)
-  const io = deps.io;
-
-  // 모든 소켓을 순회하며 peerId가 일치하는 소켓을 찾아 force-mute 전송
-  for (const [id, s] of io.of("/").sockets) {
-    if (s.peerId === peerId) {
-      s.emit("force-mute");
-      break;
-    }
-  }
+module.exports = (socket, { io, rooms }) => ({ roomId, peerId }) => {
+  const room = rooms.get(roomId);
+  // 발표자(permission 1)만 같은 방 참가자를 음소거할 수 있다
+  if (room?.peers.get(socket.peerId)?.permission !== 1) return;
+  const target = room.peers.get(peerId);
+  if (target) io.to(target.socketId).emit("force-mute");
 };

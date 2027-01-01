@@ -13,6 +13,7 @@ const { v4: uuidv4 } = require("uuid");
 
 // 1. DB 유틸 import (경로 주의! db.js에서 pool, ... 가져오기)
 const db = require("./utils/db"); // 이 경로는 실제 서버 구조에 맞추세요!
+const { ALLOWED_ORIGINS, isAllowedOrigin, requireUser, requireMember, socketAuth } = require("./utils/auth");
 
 const app = express();
 const server = http.createServer(app);
@@ -28,8 +29,8 @@ function getCurrentDateTimeString() {
 }
 
 app.use(cors({
-  origin: "*",
-  credentials: false // 와일드카드 사용 시 credentials는 false 여야 할 수 있습니다.
+  origin: ALLOWED_ORIGINS,
+  credentials: true
 }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -45,10 +46,21 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage });
 
-app.use("/slides", express.static("output"));
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+// 아래 모든 경로는 로그인이 필요하다
+app.use(requireUser);
 
-app.post("/upload", upload.single("file"), async (req, res) => {
+const memberOfUploadRoom = requireMember((req) => req.body?.roomId);
+const memberOfQueryRoom = requireMember((req) => req.query.roomId);
+const memberOfQueryGroup = requireMember((req) => req.query.groupId);
+const memberOfParamRoom = requireMember((req) => req.params.roomId);
+
+// shortcut: 슬라이드는 로그인만 확인하고 추측 불가능한 UUID 파일명에 의존, 그룹별 차단이 필요하면 방별 폴더로 분리
+app.use("/slides", express.static("output"));
+app.get("/uploads/:roomId/:filename", memberOfParamRoom, (req, res) => {
+  res.sendFile(req.params.filename, { root: path.join(__dirname, "uploads", req.params.roomId) });
+});
+
+app.post("/upload", upload.single("file"), memberOfUploadRoom, async (req, res) => {
   const filePath = req.file.path;
   const originalName = req.file.originalname;
   try {
@@ -65,7 +77,7 @@ app.post("/upload", upload.single("file"), async (req, res) => {
   }
 });
 
-app.post("/api/upload-recording", upload.single("video"), (req, res) => {
+app.post("/api/upload-recording", upload.single("video"), memberOfUploadRoom, (req, res) => {
   const { roomId } = req.body;
   if (!req.file || !roomId) {
     return res.status(400).json({ error: "No file or roomId" });
@@ -89,7 +101,7 @@ app.post("/api/upload-recording", upload.single("video"), (req, res) => {
   });
 });
 
-app.get("/api/recordings", (req, res) => {
+app.get("/api/recordings", memberOfQueryRoom, (req, res) => {
   const { roomId } = req.query;
   if (!roomId) return res.status(400).json({ error: "roomId required" });
 
@@ -112,15 +124,14 @@ app.get("/api/recordings", (req, res) => {
   });
 });
 
-app.get('/download/:roomId/:filename', (req, res) => {
-  const filePath = path.join(__dirname, 'uploads', req.params.roomId, req.params.filename);
-  res.download(filePath);
+app.get('/download/:roomId/:filename', memberOfParamRoom, (req, res) => {
+  const { roomId, filename } = req.params;
+  res.download(filename, filename, { root: path.join(__dirname, 'uploads', roomId) });
 });
 
 // ⭕️ "내가 속한 그룹(방)+인원" API 완성본 ⭕️
 app.get('/api/user-groups', async (req, res) => {
-  const { subject_id } = req.query;
-  if (!subject_id) return res.status(400).json({ error: "subject_id required" });
+  const { subject_id } = req.user;
 
   try {
     const groups = await db.getGroupsWithMemberCountBySubjectId(subject_id);
@@ -143,7 +154,7 @@ app.get('/api/user-groups', async (req, res) => {
     res.status(500).json({ error: "DB 오류" });
   }
 });
-app.get('/api/group-name', async (req, res) => {
+app.get('/api/group-name', memberOfQueryGroup, async (req, res) => {
   const groupId = req.query.groupId;
   if (!groupId) return res.status(400).json({ error: "groupId is required" });
 
@@ -161,7 +172,7 @@ app.get('/api/group-name', async (req, res) => {
 });
 
 // Express 예시
-app.get('/api/room-participants', (req, res) => {
+app.get('/api/room-participants', memberOfQueryGroup, (req, res) => {
   const { groupId } = req.query;
   if (!groupId) return res.status(400).json({ error: "groupId is required" });
 
@@ -180,11 +191,14 @@ app.get('/api/room-participants', (req, res) => {
 
 const io = socketIo(server, {
   cors: {
-    origin: "*",
+    origin: ALLOWED_ORIGINS,
     methods: ["GET", "POST"],
     credentials: true
-  }
+  },
+  // WebSocket 연결에는 CORS가 적용되지 않아 직접 확인한다
+  allowRequest: (req, callback) => callback(null, isAllowedOrigin(req.headers.origin))
 });
+io.use(socketAuth);
 
 const client = new speech.SpeechClient({
   keyFilename: process.env.GOOGLE_APPLICATION_CREDENTIALS

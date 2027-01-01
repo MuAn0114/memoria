@@ -44,6 +44,8 @@ module.exports = (socket, deps) =>
         } catch (err) {
           console.error("startPipeAndFFmpegRecording 오류:", err);
         }
+        // 음성 인식을 준비하는 동안 참가자가 나간 경우
+        if (producer.closed) stopFFmpegRecording(room, producer.id);
       }
 
       // new-producer 이벤트에 type 포함

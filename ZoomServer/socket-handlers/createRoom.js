@@ -1,3 +1,5 @@
+const { getMemberPermission } = require("../utils/auth");
+
 module.exports = (socket, deps) => async ({ roomId }, callback) => {
   const { rooms, mainWorker, recordWorker, SAMPLE_RATE, CHANNELS, AUDIO_PT } = deps;
 
@@ -7,6 +9,14 @@ module.exports = (socket, deps) => async ({ roomId }, callback) => {
   if (!roomId) {
     console.error("[SERVER][create-room] roomId is required");
     return callback({ error: "roomId is required" });
+  }
+
+  try {
+    if ((await getMemberPermission(roomId, socket.user.subject_id)) === null) {
+      return callback({ error: "그룹 멤버만 방을 만들 수 있습니다." });
+    }
+  } catch (err) {
+    return callback({ error: err.message });
   }
 
   if (rooms.has(roomId)) {

@@ -39,7 +39,7 @@ function Hwasang() {
 
   // 인증 및 사용자 정보 관련 상태와 함수
   const [isLoading, setIsLoading] = useState(true);
-  const { tokenInfo, fetchUser, fetchProfileImage } = useGroups();
+  const { tokenInfo, tokenRefresh, fetchUser, fetchProfileImage } = useGroups();
 
   useEffect(() => {
     const initializeAuth = async () => {
@@ -51,6 +51,7 @@ function Hwasang() {
           return;
         }
 
+        await tokenRefresh();
         await fetchUser();
         await fetchProfileImage();
       } catch (error) {
@@ -62,6 +63,9 @@ function Hwasang() {
     };
 
     initializeAuth();
+    // 액세스 토큰은 15분 뒤 만료되므로 회의 중에도 갱신한다
+    const refreshTimer = setInterval(tokenRefresh, 10 * 60 * 1000);
+    return () => clearInterval(refreshTimer);
   }, []);
 
   // 테마 (dark / light)
@@ -133,6 +137,8 @@ function Hwasang() {
   const nicknameRef = useRef(nickname);
   const isPresenterRef = useRef(isPresenter);
   const currentSlideRef = useRef(currentSlide);
+  const localStreamRef = useRef(localStream);
+  const screenOnRef = useRef(screenOn);
 
   // 최신값 useRef 업데이트
   useEffect(() => {
@@ -147,6 +153,12 @@ function Hwasang() {
   useEffect(() => {
     currentSlideRef.current = currentSlide;
   }, [currentSlide]);
+  useEffect(() => {
+    localStreamRef.current = localStream;
+  }, [localStream]);
+  useEffect(() => {
+    screenOnRef.current = screenOn;
+  }, [screenOn]);
 
   // Fabric.js 캔버스 초기화 및 모드 관리: 드로잉, 텍스트 추가
  useEffect(() => {
@@ -348,7 +360,8 @@ window.addEventListener("keydown", onKeyDown);
 
   // 소켓 연결 및 이벤트 리스너
   useEffect(() => {
-    const newSocket = io(SERVER_URL);
+    if (isLoading) return; // 토큰 갱신이 끝난 뒤 연결
+    const newSocket = io(SERVER_URL, { withCredentials: true });
     setSocket(newSocket);
 
     newSocket.on("connect", () => {
@@ -525,19 +538,17 @@ newSocket.on("remove-path", ({ roomId: rId, objId, slideIndex }) => {
 
     newSocket.on("force-mute", () => {
       setMicOn(false);
-      if (localStream) {
-        localStream.getAudioTracks().forEach((track) => (track.enabled = false));
-      }
+      localStreamRef.current?.getAudioTracks().forEach((track) => (track.enabled = false));
       newSocket.emit("change-media-state", {
         roomId: roomIdRef.current,
         peerId: newSocket.id,
         micOn: false,
-        screenOn,
+        screenOn: screenOnRef.current,
       });
     });
 
     return () => newSocket.disconnect();
-  }, []);
+  }, [isLoading]);
 
   useEffect(() => {
     isDrawingModeRef.current = isDrawingMode;
@@ -598,7 +609,7 @@ newSocket.on("remove-path", ({ roomId: rId, objId, slideIndex }) => {
   };
 
   // joinRoom 함수 (모달 상태 활용 포함)
-  const joinRoom = async (customRoomId, customNickname, customSubjectId) => {
+  const joinRoom = async (customRoomId, customNickname) => {
     if (joined) return;
     if (!customRoomId?.trim() || !customNickname?.trim()) return;
 
@@ -629,7 +640,6 @@ newSocket.on("remove-path", ({ roomId: rId, objId, slideIndex }) => {
         groupId: customRoomId,
         peerId: socketId,
         nickname: customNickname,
-        subject_id: customSubjectId,
         audioChannels,
       },
       async (res) => {
@@ -1069,7 +1079,7 @@ const handleScreenToggle = () => {
     const formData = new FormData();
     formData.append("file", file);
     formData.append("roomId", roomIdRef.current);
-    const res = await fetch(`${SERVER_URL}/upload`, { method: "POST", body: formData });
+    const res = await fetch(`${SERVER_URL}/upload`, { method: "POST", body: formData, credentials: "include" });
     const data = await res.json();
     setSlides(data.slides);
     setCurrentSlide(0);
@@ -1114,13 +1124,13 @@ const handleScreenToggle = () => {
           setIsPresenter={setIsPresenter}
           roomId={roomId}
           setRoomId={setRoomId}
-          handleJoinRoom={(finalNickname, subjectId) => {
+          handleJoinRoom={(finalNickname) => {
             if (!roomId.trim() || !finalNickname.trim()) {
               setAlertMsg("그룹 ID와 닉네임을 입력해주세요.");
               setAlertOpen(true);
               return;
             }
-            joinRoom(roomId, finalNickname, subjectId);
+            joinRoom(roomId, finalNickname);
           }}
         />
       ) : (
@@ -1157,7 +1167,7 @@ const handleScreenToggle = () => {
           liveSubtitle={liveSubtitle}
           peerMicOn={peerMicOn}
           peerScreenOn={peerScreenOn}
-          onMutePeer={() => {}}
+          onMutePeer={(peerId) => socket.emit("mute-peer", { roomId, peerId })}
           audioStats={audioStats}
           startCamera={startCamera}
           stopCamera={stopCamera}
