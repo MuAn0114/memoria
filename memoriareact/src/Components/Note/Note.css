@@ -1,0 +1,74 @@
+/* Note.css */
+
+.note-editor {
+  max-width: auto;
+  margin: 2rem auto;
+}
+
+.wikilink-node {
+  color: #1e90ff;
+  background-color: #e6f0ff;
+  padding: 2px 4px;
+  border-radius: 3px;
+  user-select: none;
+}
+
+.slate-block-wrapper:hover .add-button-wrapper {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+.add-button-wrapper button {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;  /* 배경 제거 */
+  color: #6b6b6b;
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 50%;
+  transition: color 0.15s ease; /* 배경 없이 색상만 변하도록 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.add-button-wrapper button:hover {
+  color: #000000; /* 호버 시 글자 색만 진해짐 */
+  background: transparent; /* 배경 변화 없음 */
+}
+
+.add-button-wrapper button:focus {
+  outline: none;
+  box-shadow: none; /* 포커스 시 강조 효과 제거 */
+}
+
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 999;
+}
+
+.modal-content {
+  background: white;
+  padding: 20px 30px;
+  border-radius: 10px;
+  text-align: center;
+  font-size: 18px;
+}
+
+.modal-buttons {
+  margin-top: 20px;
+  display: flex;
+  justify-content: space-around;
+}

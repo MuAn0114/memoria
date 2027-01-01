@@ -1,0 +1,1443 @@
+<!-- main.html -->
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <title>API testpage</title>
+    <link rel="icon" type="image/png" href="/icon.png">
+    <link rel="stylesheet" href="main.css">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: sans-serif;
+            background: #f5f6fa;
+        }
+
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 20px 40px 0 40px;
+            flex-direction: column;
+            /* 세로 정렬 */
+            gap: 8px;
+            /* 각 줄 간격 */
+        }
+
+        .button-bar {
+            display: flex;
+            gap: 10px;
+            margin-top: 5px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .profile-container {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .center-container {
+            margin-left: 40px;
+            flex: 1;
+            min-width: 350px;
+        }
+
+        .button-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 5px;
+            margin-bottom: 10px;
+        }
+
+        #token-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .token-row {
+            margin: 8px 0;
+            font-family: monospace;
+        }
+
+        #note-editor {
+            max-width: 700px;
+            margin: 40px auto 0 auto;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: #f9f9f9;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        #note-title,
+        #note-content {
+            width: 100%;
+            margin-bottom: 10px;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        #note-content {
+            height: 200px;
+            resize: vertical;
+        }
+
+        /* 한 줄 툴바 스타일 */
+        .test-toolbar {
+            display: flex;
+            align-items: flex-start;
+            gap: 24px;
+            margin: 32px auto 0 auto;
+            max-width: 1200px;
+            justify-content: center;
+        }
+
+        .test-toolbar>div {
+            background: #fff;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            padding: 16px 14px 14px 14px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            min-width: 220px;
+        }
+
+        .test-toolbar h3 {
+            margin-top: 0;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        #test-results {
+            margin-top: 10px;
+            max-height: 200px;
+            overflow: auto;
+        }
+
+        @media (max-width: 1200px) {
+            .test-toolbar {
+                flex-direction: column;
+                gap: 18px;
+                max-width: 98vw;
+            }
+
+            .test-toolbar>div {
+                width: 98vw;
+                min-width: unset;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="top-bar">
+        <div class="profile-container">
+            <img id="profile-img" src="https://dummyimage.com/48x48/cccccc/ffffff.png" alt="Profile Image">
+            <span id="profile-id">사용자ID</span>
+        </div>
+        <div class="center-container">
+
+            <!-- 버튼 묶음 -->
+            <div class="button-group" style="margin-top:0;">
+                <button id="refresh-btn">토큰 새로고침</button>
+                <button id="logout-btn" style="background:#dc3545;">로그아웃</button>
+                <button id="invite-link-btn" style="background:#007bff;color:#fff;">
+                    초대 링크 생성
+                </button>
+            </div>
+            <!-- 토큰 정보(Card) ─ 버튼 그룹 바로 아래에 표시 -->
+            <div id="token-info"></div>
+
+            <!-- 초대 링크 출력 -->
+            <div style="margin-top:10px;">
+                <input id="invite-link-output" type="text" readonly
+                    style="width:100%; font-size:13px; background:#f1f1f1; border:1px solid #ccc; padding:4px;">
+            </div>
+        </div>
+
+        <div class="test-toolbar">
+            <div id="test-panel">
+                <h3>DB 함수 테스트</h3>
+                <button id="test-loadInitData">groups 로드 테스트</button>
+                <button id="test-loadInitData2">그룹 내 타이틀과 링크 로드 테스트</button>
+                <button id="test-getContent">getContent 테스트</button>
+                <button id="test-upsertNote">upsertNote 테스트</button>
+                <button id="test-updateNoteTitle">updateNoteTitle 테스트</button>
+                <button id="test-deleteNote">deleteNote 테스트</button>
+                <button id="test-redirect">redirect 테스트</button>
+                <button id="test-redirect-local">redirect 테스트(로컬:3000 디버깅 용)</button>
+                <button id="test-socketIO-on">소켓IO 켜기 테스트</button>
+                <button id="test-socketIO-off">소켓IO 끄기 테스트</button>
+                <button id="test-socketIO-join">소켓IO 그룹 참가 테스트</button>
+                <button id="test-socketIO-leave">소켓IO 그룹 탈퇴 테스트</button>
+                <div id="test-results"></div>
+            </div>
+            <div id="group-test-panel">
+                <h3>그룹 관리 테스트</h3>
+                <button id="test-createGroup">그룹 생성 테스트</button>
+                <button id="test-deleteGroup">그룹 삭제 테스트</button>
+                <button id="test-inviteMember">멤버 초대 테스트</button>
+                <button id="test-kickMember">멤버 추방 테스트</button>
+                <button id="test-authorizeMember">권한 변경 테스트</button>
+            </div>
+        </div>
+
+        <div id="note-editor">
+            <h3>실시간 노트 에디터</h3>
+            <input id="note-title" type="text" placeholder="노트 제목">
+            <textarea id="note-content" placeholder="노트 내용을 입력하세요"></textarea>
+            <div class="button-group">
+                <button id="join-note-btn">노트 방 입장</button>
+                <button id="leave-note-btn">노트 방 퇴장</button>
+                <button id="disconnect-socket-btn">소켓 연결 해제</button>
+            </div>
+            <div id="socket-status" style="margin-top: 10px; font-weight: bold;">소켓 상태: 연결 안됨</div>
+        </div>
+        <div id="file-uploader">
+            <h3>파일 업로드용</h3>
+            <div class="profile-uploader">
+                <input type="file" id="profile-image-input" accept="image/png, image/jpeg, image/webp" />
+                <button id="test-uploadProfile">업로드</button>
+            </div>
+        </div>
+
+        <script src="https://unpkg.com/reconnecting-websocket@4.4.0/dist/reconnecting-websocket-iife.min.js"></script>
+        <script src="https://unpkg.com/sharedb-client-browser@5.2.2/dist/sharedb-client-umd.cjs"></script>
+        <script src="https://unpkg.com/sharedb-client-browser@5.2.2/dist/ot-json1-umd.cjs"></script>
+        <script src="/socket.io/socket.io.js"></script>
+
+        <script>
+            // ========================================
+            //#region 1. 전역 변수 및 요소 캐싱
+            // ========================================
+
+            // 1) ShareDB 동기화용 소켓
+            const webSocket = new ReconnectingWebSocket('wss://login.memoriatest.kro.kr/ws/');
+            const webConnection = new window.ShareDBClient.Connection(webSocket);
+
+
+            // 2) Socket.IO 통신용 소켓 설정
+            const ioSocket = io('https://login.memoriatest.kro.kr', {
+                autoConnect: false,
+                transports: ['polling', 'websocket'],
+                path: '/socket.io/',
+                withCredentials: true,
+                upgrade: true
+            });
+
+
+
+            // 3) 검색 비용 최적화
+            const titleElement = document.getElementById('note-title');
+            const contentElement = document.getElementById('note-content');
+            let testResultsElement = null;
+
+
+            // 4) etc
+            let doc = null;
+            let currentNoteId = null;
+            let cursorPos = 0;
+            let isTypingKorean = false;
+
+            let queuedOps = [];
+
+
+            const defaultRedirection = 'https://main.memoriatest.kro.kr/main'
+
+            //#endregion
+            // ========================================
+            //#region 2. 커서 저장 / 유틸리티 함수 
+            // ========================================
+
+            // 1) 로그 출력 함수
+            function logTestResult(message, isSuccess = true) {
+                try {
+                    // 삼항연산자로 요소 확인 (캐싱된 요소가 있으면 사용, 없으면 새로 찾기)
+                    const testResults = testResultsElement ?
+                        testResultsElement :
+                        (testResultsElement = document.getElementById('test-results'));
+
+                    // 요소가 존재하지 않으면 콘솔에 출력하고 함수 종료
+                    if (!testResults) {
+                        console.warn('test-results 요소를 찾을 수 없습니다:', message);
+                        return;
+                    }
+
+                    const resultItem = document.createElement('div');
+                    resultItem.style.color = isSuccess ? 'green' : 'red';
+                    resultItem.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+                    testResults.appendChild(resultItem);
+                    testResults.scrollTop = testResults.scrollHeight;
+                } catch (error) {
+                    console.error('logTestResult 함수 오류:', error, 'Message:', message);
+                }
+            }
+
+            // 2) 커서 위치 저장 함수
+            function saveCursorPos() {
+                if (contentElement)
+                    cursorPos = contentElement.selectionStart;
+                console.log(' 커서 위치 : ', cursorPos);
+            }
+
+            // 3) shareDB에 맞춰 커서 위치 보정 
+            function transformCursorPosition(cursorPos, op) {
+                let newPos = cursorPos;
+
+                if (Array.isArray(op.p) && op.p[0] === 'content') {
+                    const index = op.p[1] || 0;
+
+                    // 전체 교체인 경우 (p.length === 1)
+                    if (op.p.length === 1 && op.od && op.oi) {
+                        // 전체 교체 시에는 커서 위치를 그대로 유지
+                        // (단, 새 문서 길이를 초과하지 않도록)
+                        newPos = Math.min(cursorPos, op.oi.length);
+                        return newPos;
+                    }
+
+                    // 부분 변경인 경우에만 기존 로직 적용
+                    if (op.si) {
+                        if (index <= newPos) {
+                            newPos += op.si.length;
+                        }
+                    } else if (op.sd) {
+                        const delLen = op.sd.length;
+                        if (index + delLen <= newPos) {
+                            newPos -= delLen;
+                        } else if (index < newPos) {
+                            newPos = index;
+                        }
+                    }
+                }
+
+                return Math.max(0, newPos);
+            }
+
+            // 4) 소켓 상태 표시
+            function updateSocketStatus(status) {
+                const statusElement = document.getElementById('socket-status');
+                if (statusElement) {
+                    statusElement.textContent = '소켓 상태: ' + status;
+                    statusElement.style.color = status.includes('연결됨') ? 'green' : 'red';
+                }
+            }
+
+            // 5) 두 텍스트 문자열을 비교하여 최소한의 삭제/삽입 연산을 생성하는 함수
+            function generateTextDiffOps(oldText, newText, path) {
+                if (oldText === newText) return [];
+
+                // 두 문자열의 시작 부분에서 동일한 문자들의 인덱스를 찾음
+                let i = 0;
+                while (i < Math.min(oldText.length, newText.length) &&
+                    oldText[i] === newText[i]) i++;
+
+                // 두 문자열의 끝 부분에서 동일한 문자들의 개수를 찾음
+                let j = 0;
+                while (j < Math.min(oldText.length - i, newText.length - i) &&
+                    oldText[oldText.length - 1 - j] === newText[newText.length - 1 - j]) j++;
+
+                // 삭제해야 할 구간: oldText에서 앞/뒤 동일 부분을 제외한 중간 부분
+                const deleteStart = i, deleteEnd = oldText.length - j;
+
+                // 삽입해야 할 구간: newText에서 앞/뒤 동일 부분을 제외한 중간 부분  
+                const insertStart = i, insertEnd = newText.length - j;
+
+                const ops = [];
+
+                // 삭제할 텍스트가 있으면 삭제 연산 추가
+                // sd: string delete, p: position (ShareJS 형식)
+                if (deleteStart < deleteEnd)
+                    ops.push({ p: [...path, deleteStart], sd: oldText.slice(deleteStart, deleteEnd) });
+
+
+                // 삽입할 텍스트가 있으면 삽입 연산 추가
+                // si: string insert, p: position (ShareJS 형식)
+                if (insertStart < insertEnd)
+                    ops.push({ p: [...path, insertStart], si: newText.slice(insertStart, insertEnd) });
+
+                return ops;
+            }
+
+
+            function initializeEditor(docData) {
+                if (!docData) {
+                    console.warn('No document data available');
+                    return;
+                }
+
+                // 초기 데이터 설정
+                titleElement.value = docData.title || '';
+                contentElement.value = docData.content || '';
+
+                // 에디터 활성화
+                titleElement.disabled = false;
+                contentElement.disabled = false;
+
+                console.log('✅ Editor initialized with document data');
+            }
+
+            // editor.set 대체 함수
+            const editor = {
+                set: function (data) {
+                    initializeEditor(data);
+                },
+
+                get: function () {
+                    return {
+                        title: titleElement.value,
+                        content: contentElement.value
+                    };
+                },
+
+                disable: function () {
+                    titleElement.disabled = true;
+                    contentElement.disabled = true;
+                }
+            };
+
+            function printMemberList(list) {
+                logTestResult('─── 현재 그룹 멤버 ───', true);
+                if (!Array.isArray(list) || list.length === 0) {
+                    logTestResult('  (비어 있음)', false);
+                } else {
+                    list.forEach(({ subjectId, name }, idx) =>
+                        logTestResult(`${idx + 1}. ${name} (${subjectId})`, true)
+                    );
+                }
+                logTestResult(('─────────────────────'), true);
+            }
+            // // 6 소켓 상태 알리미
+            // function updateSocketStatus(status) {
+            //     const statusElement = document.getElementById('socket-status');
+            //     if (statusElement) {
+            //         statusElement.textContent = '소켓 상태: ' + status;
+            //         statusElement.style.color = status.includes('연결됨') ? 'green' : 'red';
+            //     }
+            // }
+            //#endregion
+            // ========================================
+            //#region 3.ShareDB 이벤트 등록
+            // ========================================
+            // ShareDB 노트 연결
+            async function connectNote(noteId, retryCount = 0) {
+
+                try {
+
+                    // ✅ 새로운 문서 연결 생성 (기존 연결 정리)
+                    if (doc) {
+                        doc.unsubscribe((err) => {
+                            if (err) {
+                                console.log(err);
+                                return;
+                            }
+
+                        });
+                        doc.destroy();
+                        doc = null;
+                        await new Promise(resolve => setTimeout(resolve, 100));
+                    }
+                    doc = webConnection.get('notes', noteId);
+
+                    doc.subscribe(async err => {
+                        if (err) {
+                            console.error('문서 구독 실패', err);
+
+
+                            return logTestResult(`문서 구독 실패: ${err.message}`, false);
+                        }
+
+                        try {
+
+                            console.log('📄 최종 문서 상태:', {
+                                type: doc.type,
+                                version: doc.version,
+                                hasData: !!doc.data
+                            });
+
+                            if (!doc.data) {
+                                throw new Error('문서 데이터 없음');
+                            }
+
+                            titleElement.value = doc.data.title ?? '';
+                            contentElement.value = doc.data.content ?? '';
+
+                            registerInputListeners();
+                            registerShareDBCursorHandlers();
+
+                            logTestResult('ShareDB 문서 로드 완료');
+                            currentNoteId = noteId;
+                        } catch (error) {
+                            console.error('문서 준비 실패:', error);
+                        }
+                    });
+
+                } catch (error) {
+                    console.error('connectNote 오류:', error);
+                    logTestResult('연결 오류', false);
+                }
+            }
+
+            // ShareDB 협업 편집에서 커서 위치를 안전하게 유지
+            function registerShareDBCursorHandlers() {
+                //  로컬 op 직전 커서 저장
+                doc.on('before op', (ops, source) => {
+                    console.log('[before op] 이벤트 트리거 - source:', source, 'ops:', ops);  // 추가: 이벤트 트리거 확인
+                    if (source) {
+                        saveCursorPos();
+                        console.log('[before op] saveCursorPos 후 cursorPos:', cursorPos);
+                    }
+                });
+
+
+                doc.on('before op batch', (ops, source) => {
+                    if (source) {
+                        console.log('로컬 op 전 커서 저장');
+                        saveCursorPos();
+                    }
+                });
+                //  원격 op 적용 시 커서 변환 및 복원
+                doc.on('op', (ops, source) => {
+                    if (source) return; // 로컬 작업이면 무시
+
+                    if (isTypingKorean) {
+                        queuedOps.push(ops);
+                        return;
+                    }
+
+                    console.log('[op] 조합 중 원격 변경 감지, 신중히 처리');
+
+                    // 현재 조합 상태 저장
+                    const compositionStart = contentElement.selectionStart;
+                    const compositionEnd = contentElement.selectionEnd;
+                    const composingText = contentElement.value.substring(
+                        Math.max(0, compositionStart - 10), // 여유롭게 앞부분 포함
+                        compositionEnd
+                    );
+
+
+                    const hadFocus = document.activeElement === contentElement;
+                    ops.forEach((op, idx) => {
+                        const before = cursorPos;
+                        cursorPos = transformCursorPosition(cursorPos, op);
+                        console.log(`[op] transform[${idx}] ${before} → ${cursorPos}`, op);
+                    });
+
+                    // 문서 내용 업데이트
+                    titleElement.value = doc.data.title;
+                    contentElement.value = doc.data.content;
+
+                    // 커서·포커스 복원
+                    if (hadFocus) {
+                        contentElement.focus();
+                        contentElement.setSelectionRange(cursorPos, cursorPos);
+                    }
+                });
+            }
+
+            // ShareDB 실시간 입력 감지
+            function registerInputListeners() {
+
+                //타이틀 용
+                if (!titleElement || !doc) {
+                    console.error('titleElement 또는 doc가 없습니다');
+                    return;
+                }
+                titleElement.addEventListener('input', (e) => {
+                    console.log('[title input] 감지됨:', e.target.value);
+                    const oldVal = doc.data.title || '';
+                    const newVal = e.target.value;
+                    const ops = generateTextDiffOps(oldVal, newVal, ['title']);
+                    console.log('[title input op]', ops);
+                    if (ops.length > 0) {
+                        doc.submitOp(ops, (err) => {
+                            if (err) console.error('[title input] op 전송 실패', err);
+                            else console.log('[title input] op 전송 성공');
+                        });
+                    }
+                });
+
+
+
+                //컨텐츠용
+                if (!contentElement || !doc) {
+                    console.error('contentElement 또는 doc가 없습니다');
+                    return;
+                }
+                contentElement.addEventListener('input', (e) => {
+                    console.log('[content input] 감지됨, 길이:', e.target.value.length);
+                    const oldVal = doc.data.content || '';
+                    const newVal = e.target.value;
+                    const ops = generateTextDiffOps(oldVal, newVal, ['content']);
+                    console.log('[content input op]', ops);
+                    if (ops.length > 0) {
+                        doc.submitOp(ops, (err) => {
+                            if (err) console.error('[content input] op 전송 실패', err);
+                            else console.log('[content input] op 전송 성공');
+                        });
+                    }
+                });
+            }
+
+
+            //#endregion 
+            // ========================================
+            //#region 4. 프로필·토큰 관리
+            // ========================================
+
+
+            function parseHashToken() { //araboza
+                const hash = window.location.hash.substring(1);
+                const token = new URLSearchParams(hash).get('accessToken');
+                if (token) {
+                    sessionStorage.setItem('accessToken', token);
+                    window.history.replaceState({}, document.title, defaultRedirection);
+                }
+            }
+
+
+            async function loadProfile() {
+
+                try {
+                    // 사용자 정보 로드
+                    const userRes = await fetch('/api/user', {
+                        credentials: 'include'
+                    });
+
+                    if (!userRes.ok) {
+                        throw new Error(`사용자 정보 로드 실패: ${userRes.status}`);
+                    }
+
+                    const user = await userRes.json();
+                    document.getElementById('profile-id').textContent = user.nickname;
+
+                    // 프로필 이미지 로드
+                    await loadProfileImage();
+
+                } catch (error) {
+                    console.error('프로필 로드 실패:', error);
+                    handleAuthError();
+                }
+            }
+
+            async function loadProfileImage() {
+                try {
+                    const res = await fetch('/api/user/profile-image', {
+                        credentials: 'include'
+                    });
+
+                    if (!res.ok) {
+                        console.error('이미지 로드 실패:', res.status, res.statusText);
+                        return; // 기본 이미지 유지
+                    }
+
+                    const blob = await res.blob();
+                    const url = URL.createObjectURL(blob);
+                    document.getElementById('profile-img').src = url;
+                    console.log('✅ 프로필 이미지 로드 성공');
+
+                } catch (error) {
+                    console.error('프로필 이미지 로드 오류:', error);
+                    // 기본 이미지 유지
+                }
+            }
+            // 토큰 새로고침 후 표시되는 토큰 정보 갱신
+            async function updateTokenInfo() {
+                try {
+                    const res = await fetch('/api/token-info', {
+                        credentials: 'include'
+                    });
+
+                    if (res.ok) {
+                        const tokenInfo = await res.json();
+                        const infoDiv = document.getElementById('token-info');
+                        infoDiv.innerHTML = `
+                        <div class="token-row">🛡️ 인증 상태: ✅ 로그인됨</div>
+                        <div class="token-row">📅 Provider: ${tokenInfo.data.provider}</div>
+                        <div class="token-row">⏳ 토큰 남은 시간: ${tokenInfo.data.remainingTime}초</div>
+                        <div class="token-row">👤 사용자 ID: ${tokenInfo.data.subject_id}</div>
+                    `;
+                        if (Number(tokenInfo.data.remainingTime) <= 120) {
+                            await refreshToken();
+                        }
+                    } else {
+                        const infoDiv = document.getElementById('token-info');
+                        infoDiv.innerHTML = `
+                        <div class="token-row">❌ 인증 실패</div>
+                    `;
+                    }
+                } catch (error) {
+                    console.error('토큰 정보 업데이트 실패:', error);
+                }
+            }
+
+            function handleAuthError(error) {
+                console.error(error);
+                sessionStorage.clear();
+                window.location.href = '/login';
+            }
+
+            //토큰 새로고침 버튼 
+            async function refreshToken() {
+                const btn = document.getElementById('refresh-btn');
+
+                if (btn) btn.disabled = true;
+                try {
+                    const response = await fetch('/auth/refresh', {
+                        method: 'POST',
+                        credentials: 'include'
+                    });
+
+                    if (!response.ok) {
+                        if (response.status === 401) {
+                            alert('세션이 만료되었습니다. 다시 로그인해주세요.');
+                            window.location.href = '/login';
+                            return;
+                        }
+                        throw new Error(`서버 오류 (${response.status})`);
+                    }
+
+                    const data = await response.json();
+                    console.log('✅ 토큰 새로고침 응답:', data);
+
+                    // 성공 여부를 `accessToken` 존재 여부로 판정
+                    if (!data.accessToken) {
+                        alert(`토큰 갱신 실패: ${data.error || data.message || '알 수 없는 오류'}`);
+                        return;
+                    }
+                    // 새로 발급된 Access Token은 쿠키에 자동 저장됨
+                    updateTokenInfo();
+                } catch (err) {
+                    console.error('토큰 갱신 중 예외 발생:', err);
+                } finally {
+                    btn.disabled = false;
+                }
+            }
+            // 로그아웃 함수
+            async function handleLogout() {
+                // 1. 팝업을 미리 열어둡니다 (about:blank)
+                let popup = null;
+                let isNaver = false;
+
+                // 2. fetch로 로그아웃 요청
+                try {
+                    const response = await fetch('/auth/logout', {
+                        method: 'POST',
+                        credentials: 'include'
+                    });
+                    const result = await response.json();
+
+                    console.log('되돌아갈 곳 =', result.redirect)
+
+                    alert('로그아웃되었습니다.');
+                    if (token_info_interval) clearInterval(token_info_interval);
+
+                    // 3. 네이버 로그아웃인 경우
+                    if (result.redirect && result.redirect.includes('/auth/naver/logout')) {
+                        isNaver = true;
+                        // 팝업을 "동기적으로" 띄워야 브라우저가 차단하지 않음
+                        popup = window.open('about:blank', 'naverLogout', 'width=500,height=600,scrollbars=yes');
+                        // 팝업에 네이버 로그아웃 URL로 이동
+                        popup.location.href = result.redirect;
+                        // 부모창은 즉시 로그인 페이지로 이동
+                        setTimeout(() => {
+                            window.location.href = '/login';
+                        }, 300);
+                        popup.close();
+                    } else if (result.redirect) {
+                        console.log('카카오/로컬/구글 리다이렉트 실행');
+                        window.location.href = result.redirect;
+
+
+                    } else {
+                        window.location.href = '/login';
+                    }
+                } catch (error) {
+                    console.error('로그아웃 오류:', error);
+                    window.location.href = '/login';
+                }
+            }
+
+            //#endregion
+            // ========================================
+            //#region 5. 테스트 패널 API 헬퍼
+            // ========================================
+
+            // 테스트 헬퍼 함수
+            async function testAPI(endpoint, method = 'GET', body = null) {
+                try {
+                    const token = sessionStorage.getItem('accessToken');
+                    const options = {
+                        method,
+                        credentials: 'include',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        }
+                    };
+
+                    if (body) options.body = JSON.stringify(body);
+
+                    const response = await fetch(endpoint, options);
+                    const result = await response.json();
+
+                    document.getElementById('test-result').innerHTML = `
+      <strong>${endpoint} 응답:</strong>
+      <pre>${JSON.stringify(result, null, 2)}</pre>
+    `;
+                    return result;
+                } catch (error) {
+                    console.error('테스트 실패:', error);
+                    document.getElementById('test-result').innerText = `테스트 실패: ${error.message}`;
+                }
+            }
+            // 테스트 함수들
+            function testInit() {
+                testAPI('/api/init');
+            }
+
+            function testContent() {
+                const title = prompt('검색할 노트 제목:');
+                if (title) testAPI(`/api/content?title=${encodeURIComponent(title)}`);
+            }
+
+            function testUpsert() {
+                const title = prompt('노트 제목:');
+                const content = prompt('노트 내용:');
+                if (title && content) testAPI('/api/newUpsert', 'POST', { title, content });
+            }
+
+
+            let token_info_interval = setInterval(updateTokenInfo, 100000);
+
+            //#endregion
+            // ========================================
+            //#region 6. DOMContentLoaded 초기화
+            // ========================================
+
+
+            document.addEventListener('DOMContentLoaded', () => {
+
+
+                const refreshBtn = document.getElementById('refresh-btn');
+                if (refreshBtn) refreshBtn.addEventListener('click', refreshToken);
+
+                const logoutBtn = document.getElementById('logout-btn');
+                document.getElementById('logout-btn').addEventListener('click', handleLogout);
+
+                const inviteBtn = document.getElementById('invite-link-btn');
+                const inviteOutput = document.getElementById('invite-link-output');
+
+
+                if (inviteBtn && inviteOutput) {
+                    inviteBtn.addEventListener('click', function () {
+                        const redirection_point = '/login'; //리디렉션 될 지점
+                        const inviteUrl = `${window.location.origin}/login?redirect=${redirection_point}`; // 초대코드로 로그인 후 리다이렉트 되는 장소.
+                        inviteOutput.value = inviteUrl;
+                    });
+                }
+
+                // 프로필 및 토큰 정보 로드
+                loadProfile().catch(err => {
+                    console.error('프로필 로딩 실패:', err);
+                    setTimeout(() => window.location.href = '/login', 1000);
+                });
+                updateTokenInfo();
+                setInterval(updateTokenInfo, 1000);
+
+
+
+                // 노트 방 입장
+                const joinNoteBtn = document.getElementById('join-note-btn');
+                if (joinNoteBtn) {
+                    joinNoteBtn.addEventListener('click', async () => {
+
+                        const noteId = prompt('입장할 노트 ID:');
+                        if (noteId) {
+
+                            logTestResult(`노트 방 입장 요청: ${noteId}`);
+                            await connectNote(noteId);
+                        }
+                    });
+                }
+
+                // 노트 방 퇴장
+                const leaveNoteBtn = document.getElementById('leave-note-btn');
+                if (leaveNoteBtn) {
+                    try {
+                        leaveNoteBtn.addEventListener('click', async () => {
+                            // currentNoteId 체크를 이벤트 핸들러 안으로 이동
+                            if (!doc?.data) {
+                                logTestResult('입장한 노트가 없습니다.', false);
+                                return;
+                            }
+
+                            doc.unsubscribe();
+                            doc.destroy();
+                            doc = null;
+                            await new Promise(resolve => setTimeout(resolve, 100));
+
+
+                            currentNoteId = null;
+                            currentGroupId = '';
+                            contentElement.value = ''; // noteContent 대신 contentElement 사용
+                            titleElement.value = ''; // noteTitle 대신 titleElement 사용
+                            logTestResult('노트 방 퇴장');
+                        })
+                    }
+                    catch (err) {
+                        console.log(err);
+                        logTestResult('노트 방 퇴장 오류 :', err);
+                    }
+                }
+
+
+
+                window.addEventListener('beforeunload', () => {
+                    if (doc) {
+                        doc.unsubscribe();
+                        doc.destroy();
+                        doc = null;
+                    }
+                })
+
+
+                window.addEventListener('unload', () => {
+                    if (doc) {
+                        doc.unsubscribe();
+                        doc.destroy();
+                        doc = null;
+                    }
+                })
+
+                // ========================================
+                // 테스트 패널 이벤트 리스너들
+                // ========================================
+
+
+
+                // 사용자의 그룹 로드 
+                document.getElementById('test-loadInitData').addEventListener('click', async () => {
+
+                    try {
+                        const res = await fetch('/api/groups', { credentials: 'include' });
+                        if (!res.ok) throw new Error(await res.text());
+                        const raw_data = await res.json();
+                        const data = raw_data?.data;
+                        console.log('초기 데이터:', data);
+                        data.forEach(g => {
+                            logTestResult(`초기 데이터 로드 성공! 그룹ID: ${g.group_id}, 그룹이름: ${g.group_name}, 권한: ${g.permission}`);
+                        });
+                    } catch (err) {
+                        logTestResult(`초기 데이터 로드 실패: ${err.message}`, false);
+                    }
+                });
+                // 그룹내 데이터 로드
+                document.getElementById('test-loadInitData2').addEventListener('click', async () => {
+                    try {
+                        const group_id = prompt('그룹 ID:');
+                        const res = await fetch('/api/notes?group_id=' + group_id, { credentials: 'include' });
+                        if (!res.ok) throw new Error(await res.text());
+                        const rawdata = await res.json();
+                        const data = rawdata?.data;
+                        console.log('초기 데이터:', data);
+                        logTestResult(`노트 데이터 로드 성공! 개수 : ${data.titles.length}, 링크 개수: ${data.links.length}`);
+                        data.titles.forEach(g => {
+                            logTestResult(`노트 ${data.titles.indexOf(g) + 1} : 노트ID: ${g.note_id}, 타이틀: ${g.title}, 그룹ID: ${group_id}`);
+                        });
+                    } catch (err) {
+                        logTestResult(`그룹 노트&링크 데이터 로드 실패: ${err.message}`, false);
+                    }
+                });
+                // getContent 테스트
+                document.getElementById('test-getContent').addEventListener('click', async () => {
+                    const note_id = prompt('조회할 노트 ID:');
+                    const group_id = prompt('노트의 그룹 ID:');
+                    if (!note_id || !group_id) return;
+
+                    try {
+                        const res = await fetch(`/api/content?note_id=${note_id}&group_id=${group_id}`, {
+                            credentials: 'include'
+                        });
+
+                        if (!res.ok) throw new Error(await res.text());
+                        console.log('서버 응답:', res);
+                        const data = await res.json();
+                        logTestResult(`내용 조회 성공: "${data.data.content}"`);
+                    } catch (err) {
+                        logTestResult(`내용 조회 실패: ${err.message}`, false);
+                    }
+                });
+                // upsertNote 테스트
+                document.getElementById('test-upsertNote').addEventListener('click', async () => {
+                    //note_id, title, content, newtitle, group_id
+                    const group_id = prompt('그룹 ID:');
+                    const title = prompt('노트 제목:');
+                    const content = prompt('노트 내용:');
+                    const note_id = prompt('노트 ID:');
+
+
+                    if (!group_id || !content) return;
+
+                    try {
+                        const res = await fetch('/api/upsert', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                note_id, content, title, group_id
+                            })
+                        });
+
+                        // 응답 처리 강화
+                        if (res.status === 401) {
+                            throw new Error('인증 실패: 토큰 재발급 필요');
+                        }
+
+                        if (!res.ok) {
+                            const errorData = await res.json();
+                            throw new Error(errorData.error || `서버 오류 (${res.status})`);
+                        }
+
+                        const result = await res.json();
+                        if (!result.success) {
+                            throw new Error(result.error || '알 수 없는 오류');
+                        }
+                        console.log('서버 응답:', result);
+
+
+                        if (result.linkChanges) { logTestResult(`노트 생성/수정 성공! (생성된 링크 개수: ${result.linkChanges.inserted}, 삭제된 링크 개수: ${result.linkChanges.deleted})`); }
+
+                    } catch (err) {
+                        logTestResult(`노트 생성/수정 실패: ${err.message}`, false);
+                    }
+                });
+                // updateNoteTitle
+                document.getElementById('test-updateNoteTitle').addEventListener('click', async () => {
+                    try {
+                        const note_id = prompt('변경할 노트의 ID:');
+                        const newTitle = prompt('변경할 새 제목:');
+                        const content = prompt('노트 내용:');
+                        const group_id = prompt('그룹 ID:');
+                        if (!note_id || !newTitle || !group_id) return;
+
+                        const res = await fetch('/api/upsert', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                note_id,
+                                newtitle: newTitle,
+                                content,
+                                group_id
+                            })
+                        });
+
+                        if (res.status === 401) {
+                            throw new Error('인증 실패: 토큰 재발급 필요');
+                        }
+
+                        if (!res.ok) {
+                            const errorData = await res.json();
+                            throw new Error(errorData.error || `서버 오류 (${res.status})`);
+                        }
+
+                        const result = await res.json();
+                        console.log('서버 응답:', result);
+
+                        if (result.success) {
+                            logTestResult(`노트 제목 변경 성공!  새 제목 : "${newTitle}"`);
+                        } else {
+                            logTestResult(`노트 제목 변경 실패: ${result.error}`, false);
+                        }
+                    } catch (err) {
+                        logTestResult(`노트 제목 변경 테스트 실패: ${err.message}`, false);
+                    }
+                });
+                // deleteNote 테스트
+                document.getElementById('test-deleteNote').addEventListener('click', async () => {
+                    const note_id = prompt('삭제할 노트 ID:');
+                    const group_id = prompt('노트의 그룹 ID:');
+                    if (!note_id || !group_id) return;
+
+                    try {
+                        const res = await fetch('/api/delnote', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ note_id, group_id })
+                        });
+
+                        // 응답 처리
+                        if (!res.ok) {
+                            const errorData = await res.json();
+                            throw new Error(errorData.error || `서버 오류 (${res.status})`);
+                        }
+
+                        const result = await res.json();
+                        if (result.success) {
+                            logTestResult(`노트 삭제 성공! 영향받은 행: ${result.message}`);
+                        } else {
+                            logTestResult(`노트 삭제 실패: ${result.message}`, false);
+                        }
+                    } catch (err) {
+                        logTestResult(`노트 삭제 실패: ${err.message}`, false);
+                    }
+                });
+                // ????
+                document.getElementById('test-redirect').addEventListener('click', () => {
+                    window.location.href = `https://main.memoriatest.kro.kr/main` // 정보를 어케 넘길까?
+                });
+                // ????
+                document.getElementById('test-redirect-local').addEventListener('click', () => {
+                    window.location.href = `http://localhost:3000/apitest` // 정보를 어케 넘길까?
+                });
+
+                // 그룹 생성 테스트
+                document.getElementById('test-createGroup').addEventListener('click', async () => {
+                    const group_name = prompt('생성할 그룹 이름:');
+                    if (!group_name) return;
+
+                    try {
+                        const res = await fetch('/api/group', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ group_name })
+                        });
+
+                        const result = await res.json();
+                        if (res.ok) {
+                            logTestResult(`그룹 생성 성공! ID: ${result.group_id}, 이름: "${group_name}"`);
+                        } else {
+                            logTestResult(`그룹 생성 실패: ${result.error}`, false);
+                        }
+                    } catch (err) {
+                        logTestResult(`에러: ${err.message}`, false);
+                    }
+                });
+                // 그룹 삭제 테스트
+                document.getElementById('test-deleteGroup').addEventListener('click', async () => {
+                    const group_id = prompt('삭제할 그룹 ID:');
+                    if (!group_id) return;
+
+                    try {
+                        const res = await fetch('/api/delgroup', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ group_id })
+                        });
+
+                        const result = await res.json();
+                        if (res.ok && result.success) {
+                            logTestResult(`그룹 삭제 성공! ID: ${group_id}`);
+                        } else {
+                            logTestResult(`그룹 삭제 실패: ${result.error || result.message}`, false);
+                        }
+                    } catch (err) {
+                        logTestResult(`에러: ${err.message}`, false);
+                    }
+                });
+
+                // 멤버 초대 테스트
+                document.getElementById('test-inviteMember').addEventListener('click', async () => {
+                    const recipient = prompt('초대할 사용자 ID:');
+                    const group_id = prompt('그룹 ID:');
+                    const permission = prompt('권한 [ 매니저 : 1] / [ 에디터 : 2 ] / [ 뷰어 : 3 ]');
+
+                    if (!group_id || !recipient || !permission) return;
+
+                    try {
+                        const res = await fetch('/api/invite', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ recipient, group_id, permission })
+                        });
+
+                        const result = await res.json();
+                        if (res.ok) {
+                            logTestResult(`초대 성공! ${recipient} 사용자를 ${permission} 권한으로 초대`);
+                        } else {
+                            logTestResult(`초대 실패: ${result.error}`, false);
+                        }
+                    } catch (err) {
+                        logTestResult(`에러: ${err.message}`, false);
+                    }
+                });
+                // 멤버 추방 테스트
+                document.getElementById('test-kickMember').addEventListener('click', async () => {
+                    const group_id = prompt('그룹 ID:');
+                    const recipient = prompt('추방할 사용자 ID:');
+                    if (!group_id || !recipient) return;
+
+                    try {
+                        const res = await fetch('/api/kick', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ recipient, group_id })
+                        });
+
+                        const result = await res.json();
+                        if (res.ok) {
+                            logTestResult(`추방 성공! ${recipient} 사용자 추방 완료`);
+                        } else {
+                            logTestResult(`추방 실패: ${result.error}`, false);
+                        }
+                    } catch (err) {
+                        logTestResult(`에러: ${err.message}`, false);
+                    }
+                });
+                // 권한 변경 테스트
+                document.getElementById('test-authorizeMember').addEventListener('click', async () => {
+                    const group_id = prompt('그룹 ID:');
+                    const recipient = prompt('대상 사용자 ID:');
+                    const permission = prompt('새 권한 (viewer/editor/host):');
+
+                    if (!group_id || !recipient || !permission) return;
+
+                    try {
+                        const res = await fetch('/api/authorize', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ group_id, recipient, permission })
+                        });
+
+                        const result = await res.json();
+                        if (result.success) {
+                            logTestResult(`권한 변경 성공! ${recipient} : ${permission}`);
+                        } else {
+                            logTestResult(`권한 변경 실패: ${result.error}`, false);
+                        }
+                    } catch (err) {
+                        logTestResult(`에러: ${err.message}`, false);
+                    }
+                });
+
+                // 프사 업로드
+                document.getElementById('test-uploadProfile').addEventListener('click', async () => {
+                    try {
+
+                        const input = document.getElementById('profile-image-input');
+                        const file = input.files[0];
+                        if (!file) {
+                            alert('이미지 파일을 선택하세요.');
+                            return;
+
+                        }
+
+                        const formData = new FormData();
+                        formData.append('profileImage', file);
+
+
+                        const res = await fetch('/api/uploadImage', {
+                            method: 'POST',
+                            body: formData,
+                            credentials: 'include' // 인증 쿠키 필요 시 추가
+                        });
+
+                        const result = await res.json();
+                        if (result.success) {
+                            logTestResult(`프로필사진 변경 성공!`, true);
+                        } else {
+                            logTestResult(`프로필사진 변경 실패: ${result.error}`, false);
+                            logTestResult(`메세지: ${result.message}`, false);
+                        }
+                    } catch (err) {
+                        logTestResult(`에러: ${err.message}`, false);
+                    }
+
+                })
+                //SocketIO 켜기
+                document.getElementById('test-socketIO-on').addEventListener('click', async () => {
+                    try {
+                        connectIoSocket();
+                        updateSocketStatus('연결됨', true);
+                    } catch (err) {
+                        logTestResult('소켓IO 켜기 실패', err.message)
+                        updateSocketStatus('연결 실패함 ');
+                    }
+                })
+                //SocketIO 끄기
+                document.getElementById('test-socketIO-off').addEventListener('click', async () => {
+                    try {
+                        disconnectSocket();
+                        updateSocketStatus('연결 해제됨')
+                    } catch (err) {
+                        logTestResult('소켓IO 끄기 실패', err.message)
+                        updateSocketStatus('아직 연결됨...');
+                    }
+                })
+                //SocketIO 그룹 참가
+                document.getElementById('test-socketIO-join').addEventListener('click', async () => {
+                    try {
+                        const group_id = prompt('참여하고 싶은 그룹ID를 알려주세요');
+                        if (!group_id) return;
+                        if (!ioSocket.connected) connectIoSocket();
+
+                        ioSocket.emit('join_group', group_id);
+                    } catch (err) {
+                        logTestResult('소켓IO로 그룹 탈퇴 실패', err.message)
+                    }
+                })
+                //SocketIO 그룹 해제
+                document.getElementById('test-socketIO-leave').addEventListener('click', async () => {
+                    try {
+                        if (!ioSocket.connect) connectIoSocket();
+                        ioSocket.emit('leave_group');
+                    } catch (err) {
+                        logTestResult('소켓IO로 그룹 탈퇴 실패', err.message)
+                    }
+                })
+            });
+
+
+            // hashchange 이벤트도 추가
+            window.addEventListener('hashchange', () => { // /main#[hash] hash가 바뀌었을때 실행
+                console.log('=== hashchange 이벤트 ===');
+                console.log('새로운 해시:', window.location.hash);
+
+                const hash = window.location.hash.substring(1);
+                const params = new URLSearchParams(hash);
+                const accessToken = params.get('accessToken');
+                // hash가 변경됨. 근데 SessionStorage에 access토큰이 없으면 SessionStorage에 hash의 accessToken을 삽입
+                if (accessToken && !sessionStorage.getItem('accessToken')) {
+                    console.log('hashchange에서 토큰 발견!');
+                    sessionStorage.setItem('accessToken', accessToken);
+                    window.history.replaceState({}, document.title, defaultRedirection);
+                    // 여기부턴 SessionStorage에서 access 토큰 가져옴
+                    loadProfile();
+                    updateTokenInfo();
+                }
+            });
+
+            //#endregion   
+            // ========================================
+            //#region 7.Socket. IO 활용
+            // ========================================
+
+            // 1) SocketIO 연결
+            function connectIoSocket() {
+                if (ioSocket && ioSocket.connected) {
+                    logTestResult('Socket.IO는 이미 연결되어 있습니다!', false);
+                    return;
+                }
+
+                console.log('Socket.IO 연결 시도 중...');
+
+                ioSocket.io.opts.transports = ['polling'];
+
+                // Socket.IO 연결 (이미 생성된 ioSocket 사용)
+                if (!ioSocket.connected) {
+                    ioSocket.connect();
+                }
+
+                // 연결 성공 이벤트
+                ioSocket.on('connect', () => {
+                    console.log('Socket.IO 연결 성공');
+                    logTestResult('SocketIO 연결 성공!', true);
+
+
+                    setTimeout(() => {
+                        if (ioSocket.connected) {
+                            ioSocket.io.opts.transports = ['polling', 'websocket'];
+                            console.log('WebSocket 업그레이드 시도');
+                        }
+                    }, 1000);
+
+                    // 소켓 리스너 등록
+                    registerSocketListeners();
+                });
+
+                // 연결 실패 이벤트
+                ioSocket.on('connect_error', (error) => {
+                    console.error('Socket.IO 연결 실패:', error);
+
+                    // WebSocket 실패 시 polling만 사용
+                    if (error.message.includes('websocket')) {
+                        console.log('WebSocket 실패, polling만 사용');
+                        ioSocket.io.opts.transports = ['polling'];
+                        updateSocketStatus('연결됨 (polling only)');
+                    } else {
+                        updateSocketStatus('연결 실패');
+                        logTestResult(`소켓 연결 실패: ${error.message}`, false);
+                    }
+                });
+            }
+
+            function disconnectSocket() {
+                if (ioSocket) {
+                    ioSocket.disconnect();
+                    updateSocketStatus('연결 안됨');
+                    logTestResult('소켓 연결 해제됨', true);
+                }
+            }
+
+            //socketIO 소켓 리스너 등록 함수( 나중에 변경)
+
+            function registerSocketListeners() {
+
+                if (!ioSocket || !webConnection) {
+                    console.error('ShareDB connection이 아직 생성되지 않음!');
+                    return;
+                }
+
+                // 그룹 참여 성공 응답
+                ioSocket.on('join_group_ack', ({ userId, userName, groupMemberList }) => {
+                    logTestResult(`join_group 성공: ${userId}`, true);
+                    printMemberList(groupMemberList);
+                    updateSocketStatus('연결됨');
+                })
+
+                // 그룹 참여 실패 응답
+                ioSocket.on('join_group_err', (err) => {
+                    logTestResult(`join_group 실패: ${err}`, false)
+                })
+
+
+                // 그룹 탈퇴 성공 응답
+                ioSocket.on('leave_group_ack', ({ userId, userName, groupMemberList }) => {
+                    logTestResult(`${userName}님이 그룹을 떠났습니다`, false);
+                    printMemberList(groupMemberList);
+
+                })
+                // 그룹 탈퇴 실패 응답
+                ioSocket.on('leave_group_err', (err) => {
+                    logTestResult(`leave_group 실패 :', ${err}`, false)
+                })
+
+
+                // 업데이트된 내용 받기 : 기존 /content와 같은 방식
+                ioSocket.on('content', async ({ contentData }) => {
+                    logTestResult(`testing_ shareDB`)
+
+                })
+                // 업데이트됬을때 목록 받기 : 기존 /notes와 같은 방식
+                ioSocket.on('notes', async ({ groupData }) => {
+
+                })
+
+            }
+
+            //#endregion   
+        </script>
+</body>
+
+</html>

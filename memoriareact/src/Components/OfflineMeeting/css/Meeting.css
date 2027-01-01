@@ -1,0 +1,67 @@
+.meeting-bg {
+  min-height: 100vh;
+  max-width: 700px !important;
+  min-width: 320px;
+  background: #f6f7fa;
+}
+
+.meeting-card {
+  max-width: 700px !important;
+  min-width: 320px;
+  width: 100% !important;
+  margin: 0 auto !important;
+  box-sizing: border-box;
+
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 8px 32px rgba(44,59,95,0.14);
+  padding: 34px 26px 32px 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.meeting-title {
+  font-size: 1.33rem;
+  font-weight: 800;
+  color: #2947ed;
+  margin-bottom: 20px;
+  letter-spacing: -0.03em;
+}
+
+/* 모드 선택 bar */
+.meeting-mode-bar {
+  display: flex;
+  gap: 0;
+  margin-bottom: 20px;
+}
+
+/* 모드 버튼 - 동일 폭 */
+.meeting-mode-btn {
+  flex: none;          /* flex 비율 무시 */
+  width: 50%;          /* 부모 폭의 절반 */
+  padding: 16px 0;
+  border-radius: 13px 13px 0 0;
+  font-weight: 700;
+  border: none;
+  font-size: 1.15rem;
+  background: #eceffc;
+  color: #2743e9;
+  cursor: pointer;
+  border-bottom: 2px solid #d0defa;
+  transition: background 0.1s, color 0.1s;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.meeting-mode-btn.selected {
+  background: #2947ed;
+  color: #fff;
+  border-bottom: 2px solid #2947ed;
+}
+
+/* 반응형 - 모바일이면 폭 100% */
+@media (max-width: 600px) {
+  .meeting-mode-btn {
+    width: 100%;
+  }
+}

@@ -1,0 +1,11 @@
+node_modules/
+build/
+.env
+.env.*
+uploads/
+output/
+recordings/
+Key/
+# 사용자 음성 녹음 (개인정보)
+VoiceSample/
+*.wav

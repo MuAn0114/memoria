@@ -1,0 +1,116 @@
+/* public/signup.css */
+body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: #f4f6fa;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.signup-container {
+  background: #fff;
+  padding: 2.5rem 2rem;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+  width: 100%;
+  max-width: 380px;
+}
+
+.signup-container h1 {
+  text-align: center;
+  color: #2c3e50;
+  margin-bottom: 2rem;
+  font-size: 1.8rem;
+  letter-spacing: 1px;
+}
+
+#signup-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.input-row {
+  display: flex;
+  gap: 0.6rem;
+}
+
+#signup-form input[type="text"],
+#signup-form input[type="password"],
+#signup-form input[type="email"] {
+  padding: 12px 14px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 1rem;
+  width: 100%;
+  transition: border-color 0.2s;
+  background: #fafbfc;
+}
+
+#signup-form input:focus {
+  outline: none;
+  border-color: #1976d2;
+  box-shadow: 0 0 0 2px rgba(25, 118, 210, 0.08);
+}
+
+#signup-form button {
+  padding: 12px 0;
+  background: #1976d2;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 1.07rem;
+  cursor: pointer;
+  transition: background 0.2s;
+  font-weight: 600;
+  margin-top: 0.3rem;
+}
+
+#signup-form button[type="button"] {
+  background: #f3f5fa;
+  color: #1976d2;
+  border: 1px solid #dce3f0;
+  font-weight: 500;
+  margin-left: 0.5rem;
+  padding: 0 13px;
+  min-width: 90px;
+}
+
+#signup-form button[type="button"]:hover {
+  background: #e3eaf7;
+}
+
+#signup-form button[type="submit"] {
+  margin-top: 0.7rem;
+  background: #1976d2;
+  color: #fff;
+}
+
+#signup-form button[type="submit"]:hover {
+  background: #1565c0;
+}
+
+#timer, #verify-message {
+  font-size: 0.98rem;
+  color: #1976d2;
+  margin-left: 2px;
+  min-height: 1.2em;
+}
+
+.signup-container a {
+  display: block;
+  text-align: center;
+  margin-top: 1.5rem;
+  color: #1976d2;
+  text-decoration: none;
+  font-size: 0.98rem;
+}
+
+.signup-container a:hover {
+  text-decoration: underline;
+}
+
+

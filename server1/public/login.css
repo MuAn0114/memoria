@@ -1,0 +1,256 @@
+/* 전체 레이아웃 - 배경색 흰색으로 변경 */
+body,
+html {
+  height: 100%;
+  margin: 0;
+  font-family: 'Noto Sans KR', sans-serif;
+  background: #ffffff; /* 흰색 배경 */
+  color: #333;
+  transition: background .3s;
+}
+
+/* 로그인 페이지 전체 컨테이너 - 상단 정렬로 변경 */
+.login-bg {
+  display: flex;
+  flex-direction: column; /* 세로 배치 */
+  align-items: center;
+  min-height: 100vh;
+  padding-top: 1px; /* 상단 패딩 추가 */
+  gap: 10px; /* 로고와 박스 사이 간격 */
+  caret-color: transparent;
+}
+
+/* 로고 컨테이너 - 로그인 박스 외부 */
+.logo-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  caret-color: transparent;
+}
+
+.logo {
+  height: 180px;
+  width: auto;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.2s;
+  max-width: 100%;
+  caret-color: transparent;
+}
+
+.logo:hover {
+  opacity: 0.8;
+  transform: scale(1.05);
+  caret-color: transparent;
+}
+
+.login-box {
+  width: 420px;
+  max-width: 95vw;
+  padding: 40px 32px;
+  background: #fff;
+  border-radius: 20px;
+  border: 2px solid #aaa; 
+  text-align: center;
+  caret-color: transparent;
+}
+
+/* 제목 스타일 */
+.login-title {
+  font-size: 2rem;
+  margin-bottom: 24px;
+  color: #444;
+}
+
+/* 입력란+버튼 한 행 배치 */
+.login-row {
+  display: flex;
+  gap: 12px;
+  align-items: stretch;
+}
+
+/* 입력란 세로 배치 */
+.login-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+/* 비밀번호 컨테이너 - 상대 위치 설정 */
+.password-container {
+  position: relative;
+  caret-color: transparent;
+}
+
+/* 입력란 스타일 */
+.login-input {
+  width: 100%;
+  height: 48px;
+  padding: 0 12px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 1rem;
+  box-sizing: border-box;
+  transition: border .2s;
+}
+
+/* 비밀번호 입력란 - 오른쪽 패딩 추가 */
+.password-input {
+  padding-right: 50px; /* 아이콘 공간 확보 */
+}
+
+.login-input:focus {
+  border-color: #3b82f6;
+  outline: none;
+  
+}
+
+/* 비밀번호 아이콘 스타일 - 크기와 위치 개선 */
+.password-icon {
+  position: absolute;
+  top: 50%;
+  right: 15px;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.1s;
+  user-select: none;
+  pointer-events: auto;
+  z-index: 10;
+  caret-color: transparent;
+}
+
+.password-icon:hover {
+  opacity: 0.7;
+  transform: translateY(-50%) scale(1.1);
+  caret-color: transparent;
+}
+
+/* 정사각형 로그인 버튼 */
+.login-button {
+  width: 102px;
+  height: 102px;
+  background: #3b82f6;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: background .2s;
+  caret-color: transparent;
+}
+
+.login-button:hover {
+  background: #2563eb;
+  caret-color: transparent;
+}
+
+/* 소셜 로그인 버튼 통일 */
+.social-login-group {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 24px;
+  caret-color: transparent;
+  
+}
+
+.social-btn {
+  flex: 1;
+  max-width: 220px;
+  height: 56px;
+  border: none;
+  border-radius: 4px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .2s, box-shadow .2s;
+  caret-color: transparent;
+}
+
+.social-btn:hover {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+  caret-color: transparent;
+}
+
+/* 플랫폼별 컬러 */
+.kakao-btn {
+  background: #FEE500;
+  color: #3C1E1E;
+  caret-color: transparent;
+}
+
+.kakao-btn:hover {
+  background: #FFD700;
+  caret-color: transparent;
+}
+
+.naver-btn {
+  background: #03C75A;
+  caret-color: transparent;
+  color: #fff;
+}
+
+.naver-btn:hover {
+  background: #02B152;
+  caret-color: transparent;
+}
+
+.google-btn {
+  background: #fff;
+  color: #333;
+  border: 1px solid #D3D3D3;
+  caret-color: transparent;
+}
+
+.google-btn:hover {
+  background: #F5F5F5;
+  caret-color: transparent;
+}
+
+/* 회원가입 링크 */
+.signup-link {
+  margin-top: 18px;
+  caret-color: transparent;
+}
+
+.signup-link a {
+  color: #3b82f6;
+  text-decoration: underline;
+  transition: color .2s;
+  caret-color: transparent;
+}
+
+.signup-link a:hover {
+  color: #2563eb;
+  caret-color: transparent;
+}
+
+/* 반응형 디자인 */
+@media (max-width: 768px) {
+  .login-bg {
+    padding-top: 40px; /* 모바일에서 상단 패딩 축소 */
+    gap: 24px; /* 모바일에서 간격 축소 */
+    caret-color: transparent;
+  }
+  
+  .logo {
+    height: 160px; /* 모바일에서 로고 크기 축소 */
+    caret-color: transparent;
+  }
+  
+  .password-icon {
+    width: 20px;
+    height: 20px;
+    right: 12px;
+    caret-color: transparent;
+  }
+  
+  .password-input {
+    padding-right: 40px;
+  }
+}

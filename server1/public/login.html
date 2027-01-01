@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8">
+  <title>로그인</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="login.css">
+  <script src="https://cdn.jsdelivr.net/npm/jwt-decode@3.1.2/build/jwt-decode.min.js"></script>
+</head>
+
+<body class="login-bg">
+  <!-- 로고를 로그인 박스 외부로 이동 -->
+  <div class="logo-container">
+    <img src="logo.png" alt="로고" class="logo">
+  </div>
+
+  <div class="login-box">
+    <h1 class="login-title">로그인</h1>
+
+    <form class="login-form" onsubmit="handleLogin(event)">
+      <div class="login-row">
+        <div class="login-fields">
+          <input type="text" id="id" placeholder="아이디" class="login-input" autocomplete="username">
+          <div class="password-container">
+            <input type="password" id="pw" placeholder="비밀번호" class="login-input password-input"
+              autocomplete="current-password">
+            <img id="password-toggle" class="password-icon" src="InsiviblePassword.png" alt="비밀번호 보기/숨기기">
+          </div>
+        </div>
+        <button type="submit" class="login-button">로그인</button>
+      </div>
+
+      <div class="social-login-group">
+        <button type="button" class="social-btn kakao-btn" id="kakao-btn">카카오 로그인</button>
+        <button type="button" class="social-btn naver-btn" id="naver-btn">네이버 로그인</button>
+        <button type="button" class="social-btn google-btn" id="google-btn">구글 로그인</button>
+      </div>
+    </form>
+
+    <div class="signup-link">
+      <a href="/signup">회원가입</a>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const passwordInput = document.getElementById('pw');
+      const passwordToggle = document.getElementById('password-toggle');
+
+      passwordToggle.addEventListener('click', () => {
+        if (passwordInput.type === 'password') {
+          // 비밀번호 보이기
+          passwordInput.type = 'text';
+          passwordToggle.src = 'VisiblePassword.png';
+          passwordToggle.alt = '비밀번호 숨기기';
+        } else {
+          // 비밀번호 숨기기
+          passwordInput.type = 'password';
+          passwordToggle.src = 'InsiviblePassword.png';
+          passwordToggle.alt = '비밀번호 보기';
+        }
+      });
+
+      // 로고 클릭 이벤트
+      document.querySelector('.logo').addEventListener('click', () => {
+        if (document.querySelector('.logo'))
+          window.location.href = 'https://main.memoriatest.kro.kr/';
+      });
+    });
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const id = document.getElementById('id').value;
+      const password = document.getElementById('pw').value;
+      const params = new URLSearchParams(window.location.search);
+      const redirect = params.get('redirect');
+
+      try {
+        if (redirect) {
+          const url = new URL(redirect, window.location.origin);
+          const allowedDomains = [
+            'login.memoriatest.kro.kr/',
+            'main.memoriatest.kro.kr/'
+          ];
+
+          if (!allowedDomains.includes(url.origin)) {
+            alert('허용되지 않은 리디렉션 도메인');
+            return;
+          }}
+
+          const res = await fetch('/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id, password, redirect }),
+            credentials: 'include'
+          });
+
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || '로그인 실패');
+
+          window.location.href = data.redirect || '/main';
+        } catch (err) {
+          alert(err.message);
+        }
+      }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        const params = new URLSearchParams(window.location.search);
+        const redirect = await params.get('redirect');
+        const redirectParam = redirect ? `?redirect=${encodeURIComponent(redirect)}` : '';
+
+        document.getElementById('kakao-btn').onclick = () => window.location.href = `/auth/kakao${redirectParam}`;
+        document.getElementById('naver-btn').onclick = () => window.location.href = `/auth/naver${redirectParam}`;
+        document.getElementById('google-btn').onclick = () => window.location.href = `/auth/google${redirectParam}`;
+
+        const res = await fetch('/api/token-info', { credentials: 'include' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.provider) {
+            const params = new URLSearchParams(window.location.search);
+            const redirect = params.get('redirect');
+            window.location.href = redirect || '/main';
+          }
+        }
+      });
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,210 @@
+<!-- signup.html -->
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <title>회원가입</title>
+    <link rel="stylesheet" href="signup.css">
+</head>
+
+<body>
+    <div class="signup-container">
+        <h1>회원가입</h1>
+        <form id="signup-form">
+            <input type="text" name="id" placeholder="아이디" required>
+            <input type="password" name="password" placeholder="비밀번호" required>
+            <input type="text" name="nickname" placeholder="닉네임" required>
+            <div class="input-row">
+                <input type="email" id="email" name="email" placeholder="이메일" required>
+                <button type="button" id="send-code-btn">인증코드 발송</button>
+            </div>
+            <div class="input-row" id="verify-code-row" style="display:none;">
+                <input type="text" id="verify-code" name="verify-code" placeholder="인증코드 입력">
+                <button type="button" id="verify-btn">확인</button>
+                <span id="timer">3:00</span>
+            </div>
+            <button type="submit" id="signup-btn" disabled>가입하기</button>
+        </form>
+        <a href="/">로그인 페이지로</a>
+    </div>
+    <script>
+        document.getElementById('signup-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = {
+                id: formData.get('id'),
+                password: formData.get('password'),
+                nickname: formData.get('nickname'),
+                email: formData.get('email')
+            };
+
+            try {
+                const response = await fetch('/auth/signup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (!response.ok) {
+                    console.log("response.ok가 아님");
+                    const err = await response.json();
+                    throw new Error(err.message || '회원가입 실패');
+                }
+
+                // 회원가입 성공 시 로그인 페이지로 리다이렉트
+                console.log("alert 직전까지도 성공");
+                await alert('회원가입이 완료되었습니다! 로그인 페이지로 이동합니다.');
+                window.location.href = '/login';
+            } catch (error) {
+                alert(error.message);
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const sendCodeBtn = document.getElementById('send-code-btn');
+            const verifyBtn = document.getElementById('verify-btn');
+            const verifyCodeRow = document.getElementById('verify-code-row');
+            const timerDisplay = document.getElementById('timer');
+            const emailInput = document.getElementById('email');
+            const verifyCodeInput = document.getElementById('verify-code');
+            const signupBtn = document.getElementById('signup-btn');
+
+
+
+            let countdown;
+            let timeLeft = 180; // 3분(180초) 타이머
+
+            // 이메일 인증 버튼 클릭 이벤트
+            sendCodeBtn.addEventListener('click', sendVerificationCode);
+
+            // 인증 확인 버튼 클릭 이벤트
+            verifyBtn.addEventListener('click', verifyCode);
+
+            // 인증코드 발송 함수
+            async function sendVerificationCode() {
+                const email = emailInput.value.trim();
+
+                // 이메일 유효성 검사
+                if (!validateEmail(email)) {
+                    alert('유효한 이메일 주소를 입력해주세요');
+                    return;
+                }
+
+                // 이메일 중복 확인
+                try {
+                    const dupCheck = await fetch(`/auth/check-email?email=${encodeURIComponent(email)}`);
+
+                    if (dupCheck.status === 409) {
+                        alert('이미 사용 중인 이메일입니다');
+                        return;
+                    }
+
+                    if (!dupCheck.ok) {
+                        throw new Error('이메일 확인 실패');
+                    }
+
+                    // 중복 없으면 인증코드 발송
+                    sendCodeBtn.disabled = true;
+                    const res = await fetch('/auth/send-verification', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email })
+                    });
+
+                    console.log(res);
+                    if (!res.ok) {
+                        throw new Error('인증코드 발송 실패');
+                    }
+
+
+                    verifyCodeRow.style.display = 'flex';
+                    startTimer();
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('인증코드 발송에 실패했습니다');
+                    sendCodeBtn.disabled = false;
+                }
+            }
+
+            // 타이머 시작 함수
+            function startTimer() {
+                clearInterval(countdown);
+                timeLeft = 180;
+                updateTimerDisplay();
+
+                countdown = setInterval(() => {
+                    timeLeft--;
+                    updateTimerDisplay();
+
+                    if (timeLeft <= 0) {
+                        clearInterval(countdown);
+                        alert('인증 시간이 만료되었습니다.');
+                        verifyCodeRow.style.display = 'none';
+                        sendCodeBtn.disabled = false;
+                    }
+                }, 1000);
+            }
+
+            // 타이머 업데이트 함수
+            function updateTimerDisplay() {
+                const minutes = Math.floor(timeLeft / 60);
+                const seconds = timeLeft % 60;
+                timerDisplay.textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+            }
+
+            // 인증코드 검증 함수
+            async function verifyCode() {
+                const email = emailInput.value.trim();
+                const code = verifyCodeInput.value.trim();
+
+                if (!code) {
+                    alert('인증코드를 입력해주세요.');
+                    return;
+                }
+
+                // 서버로 인증코드 검증 요청
+                try {
+                    const res = await fetch('/auth/verify-code', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email, code })
+                    });
+                    if (!res.ok) throw new Error(`인증 실패`);
+
+                    clearInterval(countdown);
+                    alert('인증이 완료되었습니다!');
+                    signupBtn.disabled = false; // 가입 버튼 활성화
+
+                } catch (err) {
+                    console.error('Error:', err);
+                    alert('인증코드가 일치하지 않습니다.');
+                }
+                // .then(response => {
+                //     if (!response.ok) throw new Error('인증 실패');
+                //     return response.json();
+                // })
+                // .then(data => {
+                //     if (data.success) {
+                //         clearInterval(countdown);
+                //         alert('인증이 완료되었습니다!');
+                //         signupBtn.disabled = false; // 가입 버튼 활성화
+
+                //     }
+                // })
+                // .catch(error => {
+                //     console.error('Error:', error);
+                //     alert('인증코드가 일치하지 않습니다.');
+                // });
+            }
+
+            // 이메일 유효성 검사 함수
+            function validateEmail(email) {
+                const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                return re.test(email);
+            }
+        });
+    </script>
+</body>
+
+</html>
